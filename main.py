@@ -13,6 +13,8 @@ logger = logging.getLogger(__name__)
 
 # Загружаем переменные окружения из .env
 load_dotenv()
+# Наша временная база данных (очистится при перезагрузке бота)
+orders = []
 
 TOKEN = os.getenv("BOT_TOKEN")
 
@@ -72,7 +74,23 @@ async def process_callback_buy(callback_query: types.CallbackQuery):
     
     # Или редактируем сообщение/отправляем новое
     await callback_query.message.answer(response_text)
-
+@dp.callback_query(lambda c: c.data.startswith('buy_'))
+async def process_callback_buy(callback_query: types.CallbackQuery):
+    # Разрезаем нашу секретную строку "buy_Название_Вес"
+    # Например: "buy_ANGUS_0.5" -> ["buy", "ANGUS", "0.5"]
+    data = callback_query.data.split('_')
+    meat_name = data[1]
+    weight = data[2]
+    
+    # Имя того, кто нажал на кнопку
+    user_name = callback_query.from_user.first_name
+    
+    # Текст ответа
+    answer_text = f"✅ {user_name}, принято! \nЗабронировано: {meat_name} — {weight} кг."
+    
+    # Отправляем уведомление (всплывающее сверху или сообщением)
+    await callback_query.answer(f"Вы выбрали {weight} кг") 
+    await callback_query.message.answer(answer_text)
 async def main():
     logger.info("Запуск бота...")
     await dp.start_polling(bot)
